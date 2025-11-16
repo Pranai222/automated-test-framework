@@ -1,1 +1,0 @@
-{"uuid":"0b744b74-8af0-47ac-94f6-bd97f1db75b2","name":"Dynamic Suite - Run 96","children":["23457345-fceb-4fc8-b2b0-7a33802310e7"],"befores":[{"name":"initBaseUrl","status":"passed","stage":"finished","description":"","steps":[],"attachments":[],"parameters":[],"start":1762710835046,"stop":1762710835046}],"afters":[],"start":1762710835045,"stop":1762710840387}

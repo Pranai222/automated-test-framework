@@ -1,1 +1,0 @@
-{"uuid":"cc4ce4fc-00ad-4bda-90a4-122d93731c50","name":"Dynamic Test Suite for Run ID: 1","children":["367471aa-d96b-49e9-b5af-5a35d95cc4c1"],"befores":[{"name":"initBaseUrl","status":"passed","stage":"finished","description":"","steps":[],"attachments":[],"parameters":[],"start":1762631451347,"stop":1762631451474}],"afters":[],"start":1762631451329,"stop":1762631458743}

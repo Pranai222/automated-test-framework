@@ -10,12 +10,13 @@ volumes:
   reports-volume:
 
 services:
+
   # ------------------------------------------------------------
   # 1. MySQL Database
   # ------------------------------------------------------------
   mysql:
     image: mysql:8.0
-    container_name: mysql-db
+    container_name: mysql
     command: --default-authentication-plugin=mysql_native_password
     environment:
       MYSQL_ROOT_PASSWORD: rootpassword
@@ -35,14 +36,14 @@ services:
     restart: unless-stopped
 
   # ------------------------------------------------------------
-  # 2. RabbitMQ Broker (Job Queue)
+  # 2. RabbitMQ Broker
   # ------------------------------------------------------------
   rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: rabbitmq-broker
     ports:
       - "5672:5672"
-      - "15672:15672" # RabbitMQ Management UI
+      - "15672:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
       interval: 10s
@@ -54,11 +55,11 @@ services:
     restart: unless-stopped
 
   # ------------------------------------------------------------
-  # 3. Selenium Grid (for browser automation)
+  # 3. Selenium Grid (Standalone Chrome)
   # ------------------------------------------------------------
   selenium:
     image: selenium/standalone-chrome:latest
-    container_name: selenium-chrome
+    container_name: selenium
     ports:
       - "4444:4444"
     shm_size: 2g
@@ -73,24 +74,24 @@ services:
     restart: unless-stopped
 
   # ------------------------------------------------------------
-  # 4. API Management Service (Publisher)
+  # 4. API SERVICE (Publisher)
   # ------------------------------------------------------------
   api:
     build:
-      context: ./test-management-api
-      dockerfile: Dockerfile
-    container_name: test-management-api
+      context: .
+      dockerfile: docker/api.Dockerfile
+    container_name: api
     ports:
       - "8086:8080"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-db:3306/test_framework_db?useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/test_framework_db?useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: rootpassword
       SPRING_RABBITMQ_HOST: rabbitmq-broker
     depends_on:
-      rabbitmq:
-        condition: service_healthy
       mysql:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     volumes:
       - maven-cache:/root/.m2
@@ -115,30 +116,26 @@ services:
     restart: unless-stopped
 
   # ------------------------------------------------------------
-  # 6. Test Runner Worker (Consumer)
+  # 6. WORKER SERVICE (Consumer)
   # ------------------------------------------------------------
   worker:
     build:
-      context: ./test-runner-worker
-      dockerfile: Dockerfile
-    container_name: test-runner-worker
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    container_name: worker
     environment:
       SPRING_RABBITMQ_HOST: rabbitmq-broker
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
 
-      # RabbitMQ listener concurrency settings
       SPRING_RABBITMQ_LISTENER_SIMPLE_CONCURRENCY: 3
       SPRING_RABBITMQ_LISTENER_SIMPLE_MAX_CONCURRENCY: 6
       SPRING_RABBITMQ_LISTENER_SIMPLE_PREFETCH: 1
 
-      # Worker-level parallel thread pool for TestNG runs
-      WORKER_THREAD_POOL: 2  # <-- runs up to 5 test jobs per worker in parallel
-
+      WORKER_THREAD_POOL: 2
       API_MANAGEMENT_URL: http://api:8080
       SELENIUM_GRID_URL: http://selenium:4444/wd/hub
-      TARGET_API_URL: https://reqres.in/api
 
       JAVA_TOOL_OPTIONS: >
         -Dallure.results.directory=/reports/allure-results
@@ -146,19 +143,19 @@ services:
 
       REQRES_API_KEY: reqres-free-v1
 
-      # Disable OpenTelemetry
       OTEL_SDK_DISABLED: "true"
       OTEL_TRACES_EXPORTER: "none"
       OTEL_METRICS_EXPORTER: "none"
       OTEL_LOGS_EXPORTER: "none"
+
     volumes:
       - maven-cache:/root/.m2
       - ./reports:/reports
     depends_on:
-      rabbitmq:
-        condition: service_healthy
       api:
         condition: service_started
+      rabbitmq:
+        condition: service_healthy
       selenium:
         condition: service_healthy
     networks:

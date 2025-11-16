@@ -14,6 +14,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
+@SuppressWarnings("all")
 
 /**
  * Service responsible for sending the final test run results back to the Test Management API.
